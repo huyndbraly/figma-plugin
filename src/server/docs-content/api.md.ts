@@ -44,7 +44,9 @@ A malformed color THROWS — it is never silently replaced.
 - \`clone(nodeId, {parentId, insertAt})\` → \`{id, childMap}\` mapping ORIGINAL
   child ids → CLONED child ids, so you edit the right descendant without
   name-search.
-- \`move(nodeId, {x,y,parentId,insertAt})\`, \`resize(nodeId,{w,h})\`.
+- \`move(nodeId, {x,y,parentId,insertAt,keepPosition})\` — x/y are in the new
+  parent; \`keepPosition: true\` reparents without moving on the canvas.
+  \`resize(nodeId,{w,h})\` keeps size variable binds on the axes you did not set.
 - \`group(nodeIds)\`, \`ungroup(nodeId)\`, \`flatten(nodeId)\`.
 - \`batch(ops, {resultDetail?})\` — see recipes; streams in chunks with partial
   commit. \`resultDetail: "ids"\` trims each successful item to just its id

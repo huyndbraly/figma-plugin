@@ -90,12 +90,14 @@ const ROUTE_TARGET = {
 export const TOOLS: Tool[] = [
   {
     name: "figma_status",
+    annotations: { readOnlyHint: true },
     description:
       "Rich connection diagnostics for the Figma bridge (never a bare boolean): plugin connection, leader/follower mode, port, heartbeat, queue, sessions, and an ordered list of concrete next-step hints when something is off. `pluginConnected` is TRI-STATE: true/false are measured, null means UNKNOWN (this follower could not query the leader — see `statusSource`/`statusError`). Do NOT treat null as disconnected and do NOT ask the user to reopen the plugin on that basis; ops may still be forwarding fine. `channels[]` lists file, page, focused — pass those as file/page on later tools; this session stickies. Different files run in parallel.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
   },
   {
     name: "figma_read",
+    annotations: { readOnlyHint: true },
     description:
       "Read the Figma canvas with a token-frugal response. Choose an operation and pass its params. layout_audit is the structured verify tool: blocking issues cover bounds/clipping/truncation, while styleHints flag tight padding, inconsistent radius and low contrast. read_selection deep-reads the current selection in one call — the entry point of the selection-first edit-in-place lifecycle (read_selection → figma_write modify → layout_audit).",
     inputSchema: {
@@ -256,6 +258,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "figma_rules",
+    annotations: { readOnlyHint: true },
     description:
       "One-call design-system rule sheet as markdown: styles + variables + components, fetched in parallel. Read before drawing so you reuse tokens/components instead of hardcoding.",
     inputSchema: {
@@ -270,6 +273,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "figma_docs",
+    annotations: { readOnlyHint: true },
     description:
       "On-demand documentation for this API and its safe-by-default rules. Sections: rules | layout | api | tokens | icons | recipes | style | userflow | activity | erd | sequence | sitemap | state | usecase | journey | persona. Read `style` when drawing a screen with NO design.md / no existing design system — it is the default type scale, spacing grid, color palette and elevation to fall back on instead of inventing values (which reads as generic/lifeless).",
     inputSchema: {

@@ -26,6 +26,8 @@ import {
 } from "../layout-math.js";
 import { isHexColor, isRgbObject } from "../color-util.js";
 import { setArrowPolyline, setPolyline, toPoints } from "../vector-path.js";
+import { captureSizeBinds, restoreSizeBinds, explicitSizeFields } from "../size-binds.js";
+import { keepCanvasPosition } from "../transform-util.js";
 
 /**
  * General property setter: fills/strokes/effects, auto-layout, text, geometry.
@@ -36,6 +38,8 @@ export async function modify(ctx: HandlerContext): Promise<unknown> {
   const p = ctx.params;
   const node = await requireNode(p.nodeId ?? p.id);
   const props = (p.props ?? p) as Record<string, unknown>;
+  // Resize / layout changes can drop size variable binds — put them back at the end.
+  const sizeBinds = captureSizeBinds(node);
 
   if (props.name !== undefined && typeof props.name === "string") {
     node.name = props.name;
@@ -242,6 +246,17 @@ export async function modify(ctx: HandlerContext): Promise<unknown> {
       | "HEIGHT"
       | "TRUNCATE";
   }
+
+  await restoreSizeBinds(
+    node,
+    sizeBinds,
+    explicitSizeFields(
+      props,
+      (node as { layoutMode?: string }).layoutMode,
+      (node.parent as { layoutMode?: string } | null)?.layoutMode,
+    ),
+    (m) => ctx.warn(m),
+  );
 
   return { id: node.id, node: serializeNode(node, "compact") };
 }
@@ -483,13 +498,37 @@ function isDetached(node: SceneNode): boolean {
 export async function move(ctx: HandlerContext): Promise<unknown> {
   const p = ctx.params;
   const node = await requireNode(p.nodeId ?? p.id);
-  if (typeof p.x === "number" && "x" in node) (node as LayoutMixin).x = p.x;
-  if (typeof p.y === "number" && "y" in node) (node as LayoutMixin).y = p.y;
+  const hasXY = typeof p.x === "number" || typeof p.y === "number";
+  if (p.keepPosition === true && hasXY) {
+    ctx.warn("keepPosition ignored: x/y were given, and they place the node in the new parent's coordinates.");
+  }
+  // keepPosition: reparent without the jump. appendChild keeps the LOCAL x/y,
+  // so moving a node from (0,0) on the page into a frame at (500,300) put it
+  // at (500,300) on the canvas. Opt-in: the default (local x/y kept) is what
+  // "instantiate at page level, then move into the frame" relies on.
+  const before =
+    p.keepPosition === true && !hasXY && p.parentId !== undefined && "absoluteTransform" in node
+      ? (node as LayoutMixin).absoluteTransform
+      : undefined;
   if (p.parentId !== undefined) {
     const parent = await resolveParent(p.parentId);
     insertInto(parent, node, p.insertAt as InsertAt | undefined);
   } else if (p.insertAt !== undefined && node.parent && isParentNode(node.parent)) {
     insertInto(node.parent, node, p.insertAt as InsertAt);
+  }
+  // x/y AFTER the reparent: they are coordinates in the node's (new) parent.
+  if (typeof p.x === "number" && "x" in node) (node as LayoutMixin).x = p.x;
+  if (typeof p.y === "number" && "y" in node) (node as LayoutMixin).y = p.y;
+  if (before) {
+    const parent = node.parent as (BaseNode & { layoutMode?: string }) | null;
+    const placedByAutoLayout =
+      parent?.layoutMode !== undefined && parent.layoutMode !== "NONE" &&
+      (node as { layoutPositioning?: string }).layoutPositioning !== "ABSOLUTE";
+    if (placedByAutoLayout) {
+      ctx.warn("keepPosition ignored: the new parent is an auto-layout frame, which places its children itself.");
+    } else {
+      keepCanvasPosition(node as SceneNode & LayoutMixin, before);
+    }
   }
   return { id: node.id, node: serializeNode(node, "sparse") };
 }
@@ -504,12 +543,17 @@ export async function resize(ctx: HandlerContext): Promise<unknown> {
     );
   }
   const l = node as LayoutMixin;
+  const sizeBinds = captureSizeBinds(node);
+  const explicit = new Set<string>();
+  if (typeof p.w === "number" || typeof p.width === "number") explicit.add("width");
+  if (typeof p.h === "number" || typeof p.height === "number") explicit.add("height");
   const w = typeof p.w === "number" ? p.w : typeof p.width === "number" ? p.width : l.width;
   const h = typeof p.h === "number" ? p.h : typeof p.height === "number" ? p.height : l.height;
   (node as unknown as { resize(w: number, h: number): void }).resize(
     Math.max(0.01, w),
     Math.max(0.01, h),
   );
+  await restoreSizeBinds(node, sizeBinds, explicit, (m) => ctx.warn(m));
   return { id: node.id, node: serializeNode(node, "sparse") };
 }
 
