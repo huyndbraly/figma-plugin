@@ -247,7 +247,16 @@ export async function modify(ctx: HandlerContext): Promise<unknown> {
       | "TRUNCATE";
   }
 
-  await restoreSizeBinds(node, sizeBinds, explicitSizeFields(props), (m) => ctx.warn(m));
+  await restoreSizeBinds(
+    node,
+    sizeBinds,
+    explicitSizeFields(
+      props,
+      (node as { layoutMode?: string }).layoutMode,
+      (node.parent as { layoutMode?: string } | null)?.layoutMode,
+    ),
+    (m) => ctx.warn(m),
+  );
 
   return { id: node.id, node: serializeNode(node, "compact") };
 }

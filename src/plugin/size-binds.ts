@@ -50,7 +50,7 @@ export async function restoreSizeBinds(
     const id = captured[f];
     if (!id || aliasId(node, f) === id) continue;
     if (explicit.has(f)) {
-      warn(`"${f}" was bound to a variable; the literal you set replaced the binding. Bind it again with tokens:{${f}:"$name"} if the token should drive it.`);
+      warn(`"${f}" was bound to a variable; the size you set (a value, or hug/fill) replaced the binding. Bind it again with tokens:{${f}:"$name"} if the token should drive it.`);
       continue;
     }
     try {
@@ -66,11 +66,37 @@ export async function restoreSizeBinds(
   return rebound;
 }
 
-/** Which size fields `props` sets on purpose (so their binds are not restored). */
-export function explicitSizeFields(props: Record<string, unknown>): Set<string> {
+/**
+ * Which size fields `props` sets on purpose (so their binds are not restored).
+ *
+ * Asking an axis to HUG or FILL counts: Figma drops that axis's bind when it
+ * stops being FIXED, and re-binding it flips the axis straight back to FIXED —
+ * on live Figma, modify({primaryAxisSizingMode:"AUTO"}) on a width-bound
+ * horizontal frame came back FIXED 240 with no word said.
+ *
+ * `layoutMode` is the node's mode AFTER the change (primary/counter axis map
+ * to width/height through it); `parentLayoutMode` places layoutGrow/Align.
+ */
+export function explicitSizeFields(
+  props: Record<string, unknown>,
+  layoutMode?: string,
+  parentLayoutMode?: string,
+): Set<string> {
   const s = new Set<string>();
   if (props.w !== undefined || props.width !== undefined) s.add("width");
   if (props.h !== undefined || props.height !== undefined) s.add("height");
+  const notFixed = (v: unknown) => v !== undefined && v !== "FIXED";
+  if (notFixed(props.layoutSizingHorizontal)) s.add("width");
+  if (notFixed(props.layoutSizingVertical)) s.add("height");
+  const primary = layoutMode === "HORIZONTAL" ? "width" : layoutMode === "VERTICAL" ? "height" : undefined;
+  const counter = primary === "width" ? "height" : primary === "height" ? "width" : undefined;
+  if (primary && notFixed(props.primaryAxisSizingMode)) s.add(primary);
+  if (counter && notFixed(props.counterAxisSizingMode)) s.add(counter);
+  // Children: grow along the parent's main axis, stretch across it.
+  const pPrimary = parentLayoutMode === "HORIZONTAL" ? "width" : parentLayoutMode === "VERTICAL" ? "height" : undefined;
+  const pCounter = pPrimary === "width" ? "height" : pPrimary === "height" ? "width" : undefined;
+  if (pPrimary && typeof props.layoutGrow === "number" && props.layoutGrow > 0) s.add(pPrimary);
+  if (pCounter && props.layoutAlign === "STRETCH") s.add(pCounter);
   for (const f of ["minWidth", "maxWidth", "minHeight", "maxHeight"]) if (f in props) s.add(f);
   // A token bound in this same call is set on purpose too (and already landed).
   const tokens = props.tokens;

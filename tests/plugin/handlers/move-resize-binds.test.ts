@@ -130,6 +130,27 @@ describe("size variable binds survive resize / modify", () => {
     expect(n.boundVariables.minHeight?.id).toBe("V:2");
   });
 
+  it("asking an axis to HUG is not undone by re-binding it (live Figma, 2026-12-01)", async () => {
+    // Live: a width-bound HORIZONTAL frame given primaryAxisSizingMode:"AUTO"
+    // came back FIXED 240 — Figma dropped the bind, the restore put it back,
+    // and the bind flipped the axis to FIXED again. The fake does the same.
+    const n = bound();
+    n.layoutMode = "HORIZONTAL";
+    let primary = "FIXED";
+    Object.defineProperty(n, "primaryAxisSizingMode", {
+      get: () => primary,
+      set: (v: string) => { primary = v; if (v !== "FIXED") delete n.boundVariables.width; },
+    });
+    const bind = n.setBoundVariable.bind(n);
+    n.setBoundVariable = (f: string, v: any) => { bind(f, v); if (f === "width") primary = "FIXED"; };
+    const c = ctx({ nodeId: "3:1", props: { primaryAxisSizingMode: "AUTO" } });
+    await modify(c);
+    expect(primary).toBe("AUTO");
+    expect(n.boundVariables.width).toBeUndefined();
+    expect(n.boundVariables.minHeight?.id).toBe("V:2");
+    expect(c.warnings.join(" ")).toMatch(/"width" was bound/);
+  });
+
   it("a variable that no longer exists becomes a warning, not a failure", async () => {
     const n = bound();
     delete variables["V:2"];
