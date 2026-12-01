@@ -149,6 +149,10 @@ const METHOD_TO_OP: Record<string, AnyOperation> = {
   deleteVariable: "delete_variable",
   exportTokens: "export_tokens",
   importTokens: "import_tokens",
+  setVariableMode: "set_variable_mode",
+  getAnnotations: "get_annotations",
+  setAnnotations: "set_annotations",
+  findUsages: "find_usages",
   setText: "set_text",
   loadImage: "load_image",
   createPage: "create_page",
@@ -1966,6 +1970,19 @@ function argsToParams(op: AnyOperation, args: unknown[]): Record<string, unknown
       return isObj(first)
         ? { ...(first as Record<string, unknown>), ...optsOf(second) }
         : { nodeId: first, ...optsOf(second) };
+    case "set_variable_mode":
+      // (nodeId, collection, mode) or ({nodeId, collection, mode}).
+      return isObj(first)
+        ? (first as Record<string, unknown>)
+        : { nodeId: first, collection: second, ...(args.length > 2 ? { mode: args[2] } : {}) };
+    case "set_annotations":
+      // (nodeId, annotations, opts?) or ({nodeId, annotations, append?}).
+      return isObj(first)
+        ? (first as Record<string, unknown>)
+        : { nodeId: first, annotations: second, ...optsOf(args[2]) };
+    case "get_annotations":
+      // (nodeId?) or ({nodeId?}).
+      return isObj(first) ? (first as Record<string, unknown>) : first == null ? {} : { nodeId: first };
     case "get_node":
       return { nodeId: first, ...(isObj(second) ? (second as object) : {}) };
     case "get_nodes":

@@ -144,7 +144,16 @@ separators; a near miss throws with the closest names — never a guess.
 - Variable CRUD: \`createVariable(name, {value|valuesByMode, type?, collection?,
   description?})\` (type inferred from the value; \`value\` writes ALL modes,
   \`valuesByMode: {light: "#fff", dark: "#111"}\` targets/creates modes),
-  \`updateVariable(nameOrId, {value|valuesByMode|description})\`,
+  \`updateVariable(nameOrId, {value|valuesByMode|description|scopes|codeSyntax})\`.
+  \`scopes\` (create/update/setupTokens) = where it shows in pickers, checked
+  per type; \`[]\` hides a primitive. \`codeSyntax: {WEB: "var(--{kebab})"}\`
+  fills {name}/{kebab}/{camel}/{snake} from the variable name; null removes.
+- \`setVariableMode(nodeId, collection, mode)\` pins a frame/page to a mode
+  (names or ids; mode null clears).
+- \`setAnnotations(nodeId, ["note" | {label|labelMarkdown, properties, category}],
+  {append?})\` — Dev Mode notes; \`figma_read get_annotations\` reads them.
+  \`figma_read find_usages {variable|style|component}\` = impact before a change.
+- Rename / delete:
   \`renameVariable(nameOrId, newName)\` (bindings follow the id — refs kept),
   \`deleteVariable(nameOrId, {replaceWith?, force?})\` — replace-gated: if the
   variable is still bound anywhere the delete fails and tells you the usage
