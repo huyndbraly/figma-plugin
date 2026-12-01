@@ -115,6 +115,29 @@ const OP_SCHEMAS: Partial<Record<Operation, z.ZodTypeAny>> = {
   delete: z.object({ nodeId }).passthrough(),
   clone: z.object({ nodeId }).passthrough(),
   move: z.object({ nodeId, keepPosition: z.boolean().optional() }).passthrough(),
+  set_variable_mode: z
+    .object({
+      nodeId,
+      collection: z.string().trim().min(1),
+      // null clears the pin.
+      mode: z.union([z.string().trim().min(1), z.null()]),
+    })
+    .passthrough(),
+  set_annotations: z
+    .object({ nodeId, annotations: z.array(z.unknown()), append: z.boolean().optional() })
+    .passthrough(),
+  get_annotations: z.object({ nodeId: nodeId.optional() }).passthrough(),
+  find_usages: z
+    .object({
+      variable: z.string().trim().min(1).optional(),
+      style: z.string().trim().min(1).optional(),
+      component: z.string().trim().min(1).optional(),
+      limit: z.number().int().positive().max(5000).optional(),
+    })
+    .passthrough()
+    .refine((p) => [p.variable, p.style, p.component].filter((x) => x !== undefined).length === 1, {
+      message: "find_usages takes exactly one of variable, style or component (a name or id).",
+    }),
   resize: z.object({ nodeId }).passthrough(),
   ungroup: z.object({ nodeId }).passthrough(),
   flatten: z.object({ nodeId }).passthrough(),

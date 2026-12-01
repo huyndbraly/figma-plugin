@@ -25,7 +25,10 @@ import {
   deleteVariable,
   exportTokens,
   importTokens,
+  setVariableMode,
 } from "./tokens.js";
+import { getAnnotations, setAnnotations } from "./annotations.js";
+import { findUsages } from "./usages.js";
 import { setText } from "./text.js";
 import { loadIcon, loadImage, createPage, setCurrentPage, createOverlay } from "./assets.js";
 import {
@@ -161,6 +164,8 @@ export const HANDLERS: Record<Operation, Handler> = {
   export_component_map: exportComponentMap,
   check_component_map: checkComponentMap,
   get_slides: getSlides,
+  get_annotations: getAnnotations,
+  find_usages: findUsages,
   // writes
   create: create,
   modify: modify,
@@ -200,6 +205,8 @@ export const HANDLERS: Record<Operation, Handler> = {
   set_gradient: setGradient,
   set_effects: setEffects,
   set_reactions: setReactions,
+  set_variable_mode: setVariableMode,
+  set_annotations: setAnnotations,
   create_userflow: whileDrawing(createUserflow),
   create_activity: whileDrawing(createActivity),
   create_erd: whileDrawing(createErd),

@@ -14,7 +14,9 @@
 //     (with savedAt) after `assigned`; FigJam sections store their model.
 // v9: AI keys from the panel (set_ai_keys, ai_status); load_image / load_icon
 //     keep clear of the canvas.
-export const PROTOCOL_VERSION = 9;
+// v10: set_variable_mode, get_annotations / set_annotations, find_usages;
+//      Dev Mode windows are read-only.
+export const PROTOCOL_VERSION = 10;
 
 /** Default bridge port; server falls back to +1..+9 when busy. */
 export const DEFAULT_PORT = 38470;
@@ -62,6 +64,10 @@ export const READ_OPERATIONS = [
   "check_component_map",
   // Figma Slides: the deck's slide grid.
   "get_slides",
+  // Dev Mode annotations on a subtree / the page.
+  "get_annotations",
+  // Who uses a variable / style / component (impact before a change).
+  "find_usages",
 ] as const;
 
 /** Write operations executed by the plugin. */
@@ -136,6 +142,10 @@ export const WRITE_OPERATIONS = [
   "create_figjam_diagram",
   // Figma Slides: append a slide to the grid.
   "create_slide",
+  // Pin a frame/page to one mode of a variable collection.
+  "set_variable_mode",
+  // Dev Mode annotations (spec / QA notes) on a layer.
+  "set_annotations",
 ] as const;
 
 export type ReadOperation = (typeof READ_OPERATIONS)[number];
@@ -409,6 +419,8 @@ export const OP_TIMEOUTS: Partial<Record<Operation, number>> = {
   get_design_system_kit: 60_000,
   generate_design_md: 60_000,
   design_fingerprint: 30_000,
+  // Walks every page (loadAllPagesAsync) like the delete gates do.
+  find_usages: 60_000,
   // batch: 30s per chunk — progress messages reset the timer.
   batch: 30_000,
   // Whole-document usage scan before the replace-gate.

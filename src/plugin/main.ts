@@ -14,6 +14,7 @@ import { installDiagramLive } from "./diagram-live.js";
 import { readStoredToken, saveToken, clearToken } from "./rest-token-store.js";
 import { readStoredAiKeys, saveAiKey } from "./ai-key-store.js";
 import { makeUndoGrouper } from "./undo-steps.js";
+import { assertWritable } from "./editor-guard.js";
 
 declare const __VERSION__: string;
 declare const __BUILD__: string;
@@ -189,6 +190,7 @@ async function dispatchInner(req: BridgeRequest): Promise<BridgeResponse> {
   }
 
   try {
+    assertWritable(req.op, figma.editorType);
     let result: unknown;
     if (req.op === "batch") {
       result = await runBatch(req, ctx.progress);
@@ -273,6 +275,7 @@ async function runBatch(
       if (item.op === "batch") {
         throw err(ErrorCode.INVALID_PARAMS, "Nested batch is not allowed.");
       }
+      assertWritable(item.op, figma.editorType);
       const handler = HANDLERS[item.op];
       const result = await handler(subCtx);
       const r: BatchResult = { ok: true, result };
@@ -549,4 +552,5 @@ figma.on("selectionchange", () => {
 // A drawn diagram's arrows are plain vectors — Figma Design has no connector
 // node — so something has to move them when their boxes move. This listener is
 // that something, for as long as the plugin is open.
-installDiagramLive();
+// Live re-routing edits the document on every drag; Dev Mode is read-only.
+if (figma.editorType !== "dev") installDiagramLive();
