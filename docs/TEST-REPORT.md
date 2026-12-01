@@ -91,7 +91,7 @@ Test tự động dùng Figma giả lập. Những gì dưới đây đã chạy
 |---|---|---|
 | Variable `scopes` / `codeSyntax`, `set_variable_mode` | ✅ 2026-12-01 | Gói Starter (1 mode/collection) nên chỉ thử ghim / gỡ với một mode; scope sai kiểu bị từ chối trước khi tạo; `codeSyntax {iOS: null}` gỡ đúng; tạo biến bị giới hạn mode không để lại biến dở |
 | `get_annotations` / `set_annotations`, `find_usages` | ✅ 2026-12-01 (Design mode) | Category "QA2 Notes" được tạo, thuộc tính ghim `fills`/`width` đọc lại đúng; `find_usages` thấy binding `fills` |
-| Dev Mode chỉ đọc | ⏳ chờ người dùng mở plugin trong Dev Mode | |
+| Dev Mode chỉ đọc | ⏸ chưa thử (2026-12-01) | File thử ở gói Starter, không có Dev Mode. Chỉ có test tự động (editor-guard). Còn mở: Figma có cho plugin ghi annotation trong Dev Mode hay không — guard đang cho phép `set_annotations` ở đó |
 | `move` `keepPosition` | ✅ 2026-12-01 | Vào frame xoay 30°: local (-156.7, 371.41) rotation -30 = đúng chỗ cũ trên canvas (6450, 400) rotation 0; frame thường (50, 400) đúng; không cờ thì giữ x/y local như trước |
 | Giữ bind variable kích thước | ✅ 2026-12-01 | width + minHeight còn bind qua đổi layoutMode / resize h / về NONE; `w` tường minh gỡ bind kèm cảnh báo. Tìm ra lỗi HUG bị gỡ ngược (đã sửa, xác nhận lại: hug về 40). Xác nhận Figma TỰ bỏ bind width khi trục chuyển HUG |
 | Một bước Cmd+Z mỗi lượt tool | ✅ 2026-12-01 | Hai lượt cách nhau vài giây ("QA undo — call 3/4"): Cmd+Z một lần chỉ gỡ call 4. Hai lượt gửi song song trong cùng một tin nhắn (call 1/2) tới cách nhau < 500 ms nên gộp thành MỘT bước — đúng thiết kế, ghi lại để khỏi tưởng là lỗi |
