@@ -218,8 +218,8 @@ Return a value from `code` to receive it as `result`. The tool's response shape 
 | `modify` | `modify(nodeId, props)` | Patch properties on an existing node. |
 | `delete` (alias `del`) | `delete(nodeId, { force })` | Remove a node. A COMPONENT / COMPONENT_SET with instances needs `force: true`; the instances stay and can *Restore component* (`instancesLeft` in the result), and removing a set's last variant removes the set (`componentSetDeleted`). Pages go through `deletePage`. |
 | `clone` | `clone(nodeId, { parentId, insertAt })` | Returns `{ id, childMap }` — `childMap` maps **original** child ids to **cloned** child ids, so you can edit the right descendant of the clone without name-based search. |
-| `move` | `move(nodeId, { x, y, parentId, insertAt })` | Reposition and/or reparent. |
-| `resize` | `resize(nodeId, { w, h })` | |
+| `move` | `move(nodeId, { x, y, parentId, insertAt, keepPosition })` | Reposition and/or reparent. `x`/`y` are in the (new) parent's coordinates; a reparent without them keeps the local x/y. `keepPosition: true` keeps the node where it is on the canvas instead (ignored, with a warning, under an auto-layout parent or when `x`/`y` are given). |
+| `resize` | `resize(nodeId, { w, h })` | Size variable binds (width/height/min/max) that Figma drops on resize are re-applied; the axis you set explicitly keeps your literal, with a warning that its bind is gone. `modify` does the same. |
 | `group` | `group(nodeIds)` | |
 | `ungroup` | `ungroup(nodeId)` | |
 | `flatten` | `flatten(nodeId)` | |

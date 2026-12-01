@@ -114,7 +114,7 @@ const OP_SCHEMAS: Partial<Record<Operation, z.ZodTypeAny>> = {
   modify: z.object({ nodeId, props: z.record(z.string(), z.unknown()).optional() }).passthrough(),
   delete: z.object({ nodeId }).passthrough(),
   clone: z.object({ nodeId }).passthrough(),
-  move: z.object({ nodeId }).passthrough(),
+  move: z.object({ nodeId, keepPosition: z.boolean().optional() }).passthrough(),
   resize: z.object({ nodeId }).passthrough(),
   ungroup: z.object({ nodeId }).passthrough(),
   flatten: z.object({ nodeId }).passthrough(),

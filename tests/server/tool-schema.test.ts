@@ -65,6 +65,13 @@ describe("the declared shape of each tool", () => {
     ]);
   });
 
+  it("marks exactly the read-only tools readOnlyHint, so clients can auto-approve them", () => {
+    // MCP defaults: readOnlyHint false, destructiveHint true — so figma_write
+    // and figma_diagram need no annotation to be treated as write tools.
+    const ro = TOOLS.filter((t) => (t as any).annotations?.readOnlyHint === true).map((t) => t.name).sort();
+    expect(ro).toEqual(["figma_docs", "figma_read", "figma_rules", "figma_status"]);
+  });
+
   it("every tool has a description and an object schema", () => {
     for (const t of TOOLS) {
       expect(t.description, t.name).toBeTruthy();

@@ -13,6 +13,7 @@ import { HANDLERS, assertRegistryComplete, Handler } from "./handlers/registry.j
 import { installDiagramLive } from "./diagram-live.js";
 import { readStoredToken, saveToken, clearToken } from "./rest-token-store.js";
 import { readStoredAiKeys, saveAiKey } from "./ai-key-store.js";
+import { makeUndoGrouper } from "./undo-steps.js";
 
 declare const __VERSION__: string;
 declare const __BUILD__: string;
@@ -144,12 +145,24 @@ function helloData(): HelloData {
 /** Dispatch a single request to its handler and build a BridgeResponse. */
 let inFlight = 0;
 
+/** One undo step per agent tool call — see undo-steps.ts. */
+const undoSteps = makeUndoGrouper({
+  settleMs: 500,
+  commit: () => {
+    // Dev Mode is read-only; `?.`: older runtimes and test fakes lack it.
+    if (figma.editorType === "dev") return;
+    (figma as { commitUndo?: () => void }).commitUndo?.();
+  },
+});
+
 async function dispatch(req: BridgeRequest): Promise<BridgeResponse> {
   inFlight += 1;
+  undoSteps.begin(String(req.op));
   try {
     return await dispatchInner(req);
   } finally {
     inFlight -= 1;
+    undoSteps.end(String(req.op));
   }
 }
 
