@@ -23,7 +23,8 @@ async function categories(): Promise<AnnotationCategory[]> {
 function plain(a: Annotation, byId: Map<string, AnnotationCategory>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   if (a.label) out.label = a.label;
-  if (a.labelMarkdown) out.labelMarkdown = a.labelMarkdown;
+  // Figma fills labelMarkdown from a plain label; echoing both doubles it.
+  if (a.labelMarkdown && a.labelMarkdown !== a.label) out.labelMarkdown = a.labelMarkdown;
   if (a.properties?.length) out.properties = a.properties.map((p) => p.type);
   if (a.categoryId) out.category = byId.get(a.categoryId)?.label ?? a.categoryId;
   return out;

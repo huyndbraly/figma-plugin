@@ -555,9 +555,19 @@ export async function createVariable(ctx: HandlerContext): Promise<unknown> {
   }
   const variable = figma.variables.createVariable(name, collection, type);
   invalidateVariables();
-  if (typeof p.description === "string") variable.description = p.description;
-  const modes = writeVariableValues(variable, collection, p, type);
-  applyMeta?.(variable);
+  let modes: string[];
+  try {
+    if (typeof p.description === "string") variable.description = p.description;
+    modes = writeVariableValues(variable, collection, p, type);
+    applyMeta?.(variable);
+  } catch (e) {
+    // A refused mode (plan limit) or value used to leave a half-made variable
+    // behind — present, without the values/scopes asked for, and blocking a
+    // retry with "already exists". All or nothing.
+    variable.remove();
+    invalidateVariables();
+    throw e;
+  }
   return {
     id: variable.id, name, type, collection: collection.name, modes,
     ...(p.scopes !== undefined ? { scopes: [...variable.scopes] } : {}),

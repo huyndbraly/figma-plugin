@@ -450,7 +450,15 @@ export async function getVariables(): Promise<unknown> {
         const raw = v.valuesByMode[m.modeId];
         values[m.name] = formatVarValue(raw, v.resolvedType);
       }
-      variables.push({ id: v.id, name: v.name, type: v.resolvedType, values });
+      // Only what differs from Figma's defaults: scopes other than
+      // ["ALL_SCOPES"], and any code syntax — what Dev Mode prints.
+      const scopes = v.scopes ?? [];
+      const code = v.codeSyntax ?? {};
+      variables.push({
+        id: v.id, name: v.name, type: v.resolvedType, values,
+        ...(scopes.length === 1 && scopes[0] === "ALL_SCOPES" ? {} : { scopes: [...scopes] }),
+        ...(Object.keys(code).length > 0 ? { codeSyntax: { ...code } } : {}),
+      });
     }
     out.push({ id: c.id, name: c.name, modes, variables });
   }

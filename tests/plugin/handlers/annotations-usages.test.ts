@@ -77,6 +77,14 @@ describe("annotations", () => {
   });
 });
 
+describe("annotation readback (live Figma, 2026-12-01)", () => {
+  it("Figma fills labelMarkdown from a plain label — it is not echoed twice", async () => {
+    node("1:1", "FRAME", page, { annotations: [{ label: "Plain note", labelMarkdown: "Plain note" }, { label: "a", labelMarkdown: "**a**" }] });
+    const r: any = await getAnnotations(ctx({ nodeId: "1:1" }));
+    expect(r.nodes[0].annotations).toEqual([{ label: "Plain note" }, { label: "a", labelMarkdown: "**a**" }]);
+  });
+});
+
 describe("find_usages", () => {
   it("component set: instances of every variant, grouped per page", async () => {
     const set = node("2:0", "COMPONENT_SET", page, { name: "Button" });

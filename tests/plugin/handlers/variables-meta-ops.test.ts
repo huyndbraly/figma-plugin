@@ -128,3 +128,20 @@ describe("set_variable_mode", () => {
     expect(e2.hint).toMatch(/Theme/);
   });
 });
+
+describe("live-Figma follow-ups (2026-12-01)", () => {
+  it("create_variable is all or nothing: a refused mode removes the half-made variable", async () => {
+    const col = collection("QA", ["Light"]);
+    col.addMode = vi.fn(() => { throw new Error("in addMode: Limited to 1 modes only"); });
+    const removed: string[] = [];
+    (globalThis as any).figma.variables.createVariable = vi.fn((name: string, c: any, type: string) => {
+      const v = variable(name, c, type);
+      v.remove = () => { removed.push(v.name); vars.delete(v.id); };
+      return v;
+    });
+    const e = await createVariable(ctx({ name: "qa/surface", collection: "QA", valuesByMode: { Light: "#fff", Dark: "#000" } })).catch((x) => x);
+    expect(e).toBeTruthy();
+    expect(removed).toEqual(["qa/surface"]);
+    expect(vars.size).toBe(0);
+  });
+});
